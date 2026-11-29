@@ -1,0 +1,779 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aqua Nexus | Smart Water Management</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:#f0f7fc;
+  color:#153047;
+}
+header{
+  background:linear-gradient(135deg,#063b66,#087eae);
+  color:white;padding:22px;
+}
+header h1{font-size:26px}
+header p{margin-top:7px;color:#d6f1ff}
+.app{
+  display:flex;min-height:100vh;
+}
+.sidebar{
+  width:220px;background:#082c49;color:white;
+  padding:20px 12px;flex-shrink:0;
+}
+.sidebar h2{margin-bottom:20px;color:#7be1ff}
+.sidebar button{
+  display:block;width:100%;padding:13px;
+  margin:5px 0;text-align:left;border:none;
+  border-radius:8px;background:transparent;color:white;
+  font-size:15px;cursor:pointer;
+}
+.sidebar button:hover,.sidebar button.active{
+  background:#12618b;
+}
+main{flex:1;padding:20px;min-width:0}
+.section{display:none}
+.section.active{display:block}
+.section h2{margin-bottom:15px}
+.cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:15px;margin-bottom:20px;
+}
+.card{
+  background:white;padding:18px;border-radius:14px;
+  box-shadow:0 3px 12px #d8e7f1;
+}
+.card h3{font-size:14px;color:#647d91;margin-bottom:10px}
+.card p{font-size:26px;font-weight:bold;color:#087eae}
+.panel{
+  background:white;padding:20px;border-radius:14px;
+  box-shadow:0 3px 12px #d8e7f1;margin-bottom:20px;
+}
+.panel h3{margin-bottom:15px}
+input,select{
+  width:100%;padding:12px;margin:8px 0;
+  border:1px solid #cbdce8;border-radius:8px;
+  font-size:15px;background:white;
+}
+button.action{
+  border:none;padding:12px 16px;border-radius:8px;
+  background:#087eae;color:white;font-weight:bold;
+  cursor:pointer;margin:5px 3px;
+}
+button.action:hover{background:#065d87}
+button.danger{background:#dc3545}
+button.danger:hover{background:#b52a37}
+button.secondary{background:#52758c}
+button:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e4edf3}
+th{color:#587388}
+.table-wrap{overflow-x:auto}
+.status{
+  padding:5px 9px;border-radius:20px;
+  background:#dcfce7;color:#166534;font-size:12px;
+}
+.status.blocked{background:#fee2e2;color:#991b1b}
+.status.pending{background:#fef3c7;color:#92400e}
+.tank{
+  height:28px;background:#e1edf5;border-radius:20px;
+  overflow:hidden;margin:10px 0;
+}
+.tank-fill{
+  height:100%;background:linear-gradient(90deg,#20b4dc,#087eae);
+  border-radius:20px;transition:width .4s;
+}
+.network{
+  display:block;width:100%;height:auto;
+  min-height:280px;background:#f8fcff;
+  border-radius:10px;
+}
+.edge{stroke:#91b7ca;stroke-width:5}
+.edge.blocked{stroke:#e63946;stroke-dasharray:8 7}
+.edge.path{stroke:#10b981;stroke-width:8}
+.node circle{fill:#087eae;stroke:white;stroke-width:3}
+.node text{fill:#153047;font-size:13px;font-weight:bold}
+.node.source circle{fill:#f59e0b}
+.node.tank circle{fill:#14b8a6}
+.small{font-size:13px;color:#637b8c}
+.log{
+  padding:10px;border-bottom:1px solid #e4edf3;
+  font-size:14px;
+}
+footer{text-align:center;color:#7990a0;padding:20px}
+@media(max-width:700px){
+  .app{display:block}
+  .sidebar{width:100%;padding:10px}
+  .sidebar h2{margin:5px 8px}
+  .sidebar button{
+    display:inline-block;width:auto;
+    padding:10px;margin:3px;font-size:13px;
+  }
+  main{padding:12px}
+  header h1{font-size:22px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .panel{padding:14px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>💧 Aqua Nexus</h1>
+  <p>Smart Water Supply and Distribution Management System</p>
+</header>
+
+<div class="app">
+
+<nav class="sidebar">
+  <h2>💧 Aqua Nexus</h2>
+  <button class="active" onclick="showSection('dashboard',this)">🏠 Dashboard</button>
+  <button onclick="showSection('network',this)">🌐 Water Network</button>
+  <button onclick="showSection('pipelines',this)">🔧 Pipelines</button>
+  <button onclick="showSection('requests',this)">📋 Supply Queue</button>
+  <button onclick="showSection('tanks',this)">💧 Tank Levels</button>
+  <button onclick="showSection('reports',this)">📊 Reports</button>
+</nav>
+
+<main>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="section active">
+  <h2>Dashboard</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Total Zones</h3>
+      <p>4</p>
+    </div>
+    <div class="card">
+      <h3>Pipeline Connections</h3>
+      <p id="connectionCount">7</p>
+    </div>
+    <div class="card">
+      <h3>Pending Requests</h3>
+      <p id="pendingCount">0</p>
+    </div>
+    <div class="card">
+      <h3>Processed Requests</h3>
+      <p id="processedCount">0</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>System Status</h3>
+    <p id="systemStatus">🟢 Water distribution system operational</p>
+    <p class="small" style="margin-top:10px">
+      This website is a simulated water distribution system.
+    </p>
+  </div>
+
+  <div class="panel">
+    <h3>Quick Route Finder</h3>
+    <label>Destination zone</label>
+    <select id="quickDestination">
+      <option value="Zone 1">Zone 1</option>
+      <option value="Zone 2">Zone 2</option>
+      <option value="Zone 3">Zone 3</option>
+      <option value="Zone 4">Zone 4</option>
+    </select>
+    <button class="action" onclick="quickRoute()">Find Route</button>
+    <p id="quickRouteResult" style="margin-top:12px"></p>
+  </div>
+</section>
+
+<!-- NETWORK -->
+<section id="network" class="section">
+  <h2>Water Distribution Network</h2>
+
+  <div class="panel">
+    <h3>Network Graph</h3>
+    <p class="small">
+      Nodes represent tanks and zones. Lines represent pipelines.
+    </p>
+
+    <svg class="network" viewBox="0 0 600 380" id="networkSvg">
+      <g id="edges"></g>
+      <g id="nodes"></g>
+    </svg>
+
+    <p class="small" style="margin-top:12px">
+      🟠 Source &nbsp; 🟢 Tanks &nbsp; 🔵 Zones
+      &nbsp; 🟢 Green line = selected route
+      &nbsp; 🔴 Red line = blocked pipeline
+    </p>
+  </div>
+
+  <div class="panel">
+    <h3>BFS Route Finder</h3>
+    <label>Destination</label>
+    <select id="routeDestination">
+      <option value="Zone 1">Zone 1</option>
+      <option value="Zone 2">Zone 2</option>
+      <option value="Zone 3">Zone 3</option>
+      <option value="Zone 4">Zone 4</option>
+    </select>
+    <button class="action" onclick="findRoute()">Find Route</button>
+    <p id="routeResult" style="margin-top:15px"></p>
+  </div>
+</section>
+
+<!-- PIPELINES -->
+<section id="pipelines" class="section">
+  <h2>Pipeline Management</h2>
+
+  <div class="panel">
+    <h3>Pipeline Connections</h3>
+    <p class="small">Block or restore a pipeline connection.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Pipeline</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="pipelineTable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- REQUEST QUEUE -->
+<section id="requests" class="section">
+  <h2>Water Supply Requests</h2>
+
+  <div class="panel">
+    <h3>Add New Request</h3>
+    <label>Zone</label>
+    <select id="requestZone">
+      <option value="Zone 1">Zone 1</option>
+      <option value="Zone 2">Zone 2</option>
+      <option value="Zone 3">Zone 3</option>
+      <option value="Zone 4">Zone 4</option>
+    </select>
+
+    <label>Water quantity (Litres)</label>
+    <input type="number" id="requestAmount" min="1"
+      max="1000" placeholder="Enter quantity in litres">
+
+    <button class="action" onclick="addRequest()">Add to Queue</button>
+  </div>
+
+  <div class="panel">
+    <h3>Pending Queue (FIFO)</h3>
+    <p class="small">Requests are processed in the order they arrive.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Zone</th><th>Quantity</th><th>Status</th></tr>
+        </thead>
+        <tbody id="queueTable"></tbody>
+      </table>
+    </div>
+
+    <button class="action" onclick="processRequest()">Process Next Request</button>
+    <button class="action secondary" onclick="peekRequest()">View Next</button>
+  </div>
+</section>
+
+<!-- TANKS -->
+<section id="tanks" class="section">
+  <h2>Tank Monitoring</h2>
+
+  <div class="panel">
+    <h3>Tank A</h3>
+    <p id="tankALabel"></p>
+    <div class="tank"><div class="tank-fill" id="tankAbar"></div></div>
+  </div>
+
+  <div class="panel">
+    <h3>Tank B</h3>
+    <p id="tankBLabel"></p>
+    <div class="tank"><div class="tank-fill" id="tankBbar"></div></div>
+  </div>
+
+  <div class="panel">
+    <h3>Simulate Refill</h3>
+    <label>Select tank</label>
+    <select id="refillTank">
+      <option value="A">Tank A</option>
+      <option value="B">Tank B</option>
+    </select>
+
+    <label>Refill quantity (Litres)</label>
+    <input type="number" id="refillAmount" min="1"
+      placeholder="Enter refill quantity">
+
+    <button class="action" onclick="refillTank()">Refill Tank</button>
+  </div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="section">
+  <h2>Reports & Activity</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Requests Completed</h3>
+      <p id="reportCompleted">0</p>
+    </div>
+    <div class="card">
+      <h3>Water Supplied</h3>
+      <p id="reportWater">0 L</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Activity Log</h3>
+    <div id="activityLog"></div>
+  </div>
+</section>
+
+<footer>
+  Aqua Nexus | DSA Mini Project | Graph & Queue
+</footer>
+
+</main>
+</div>
+
+<script>
+
+// ================= GRAPH =================
+
+const nodes={
+  "Source":{x:80,y:180,type:"source"},
+  "Tank A":{x:220,y:100,type:"tank"},
+  "Tank B":{x:220,y:270,type:"tank"},
+  "Zone 1":{x:390,y:70,type:"zone"},
+  "Zone 2":{x:510,y:140,type:"zone"},
+  "Zone 3":{x:390,y:270,type:"zone"},
+  "Zone 4":{x:510,y:320,type:"zone"}
+};
+
+const connections=[
+  ["Source","Tank A"],
+  ["Source","Tank B"],
+  ["Tank A","Zone 1"],
+  ["Zone 1","Zone 2"],
+  ["Tank B","Zone 3"],
+  ["Zone 3","Zone 4"],
+  ["Tank A","Zone 3"]
+];
+
+let blocked=new Set();
+let highlightedPath=[];
+
+function edgeKey(a,b){
+  return [a,b].sort().join("|");
+}
+
+function isBlocked(a,b){
+  return blocked.has(edgeKey(a,b));
+}
+
+function buildGraph(){
+  let graph={};
+  Object.keys(nodes).forEach(n=>graph[n]=[]);
+
+  connections.forEach(([a,b])=>{
+    if(!isBlocked(a,b)){
+      graph[a].push(b);
+      graph[b].push(a);
+    }
+  });
+
+  return graph;
+}
+
+// ================= BFS =================
+
+function bfs(start,end){
+  let graph=buildGraph();
+  let queue=[start];
+  let visited=new Set([start]);
+  let parent={};
+
+  while(queue.length>0){
+    let current=queue.shift();
+
+    if(current===end){
+      let path=[];
+      let node=end;
+
+      while(node!==undefined){
+        path.unshift(node);
+        node=parent[node];
+      }
+      return path;
+    }
+
+    for(let neighbor of graph[current]){
+      if(!visited.has(neighbor)){
+        visited.add(neighbor);
+        parent[neighbor]=current;
+        queue.push(neighbor);
+      }
+    }
+  }
+
+  return null;
+}
+
+// ================= DRAW GRAPH =================
+
+function drawGraph(){
+  let edges=document.getElementById("edges");
+  let nodeGroup=document.getElementById("nodes");
+
+  edges.innerHTML="";
+  nodeGroup.innerHTML="";
+
+  connections.forEach(([a,b])=>{
+    let p1=nodes[a],p2=nodes[b];
+    let line=document.createElementNS("http://www.w3.org/2000/svg","line");
+
+    line.setAttribute("x1",p1.x);
+    line.setAttribute("y1",p1.y);
+    line.setAttribute("x2",p2.x);
+    line.setAttribute("y2",p2.y);
+
+    let classes=["edge"];
+
+    if(isBlocked(a,b))classes.push("blocked");
+
+    if(highlightedPath.some((n,i)=>
+      i<highlightedPath.length-1 &&
+      edgeKey(n,highlightedPath[i+1])===edgeKey(a,b)
+    )){
+      classes.push("path");
+    }
+
+    line.setAttribute("class",classes.join(" "));
+    edges.appendChild(line);
+  });
+
+  Object.entries(nodes).forEach(([name,pos])=>{
+    let g=document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.setAttribute("class","node "+pos.type);
+
+    let circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
+    circle.setAttribute("cx",pos.x);
+    circle.setAttribute("cy",pos.y);
+    circle.setAttribute("r",24);
+
+    let text=document.createElementNS("http://www.w3.org/2000/svg","text");
+    text.setAttribute("x",pos.x);
+    text.setAttribute("y",pos.y+42);
+    text.setAttribute("text-anchor","middle");
+    text.textContent=name;
+
+    g.appendChild(circle);
+    g.appendChild(text);
+    nodeGroup.appendChild(g);
+  });
+}
+
+// ================= ROUTE FINDER =================
+
+function findRoute(){
+  let destination=document.getElementById("routeDestination").value;
+  highlightedPath=bfs("Source",destination);
+  drawGraph();
+
+  let result=document.getElementById("routeResult");
+
+  if(highlightedPath){
+    result.innerHTML="🟢 Route: "+highlightedPath.join(" → ");
+  }else{
+    result.innerHTML="🔴 No available route to "+destination;
+  }
+}
+
+function quickRoute(){
+  let destination=document.getElementById("quickDestination").value;
+  let path=bfs("Source",destination);
+  let result=document.getElementById("quickRouteResult");
+
+  if(path){
+    result.innerHTML="🟢 Route: "+path.join(" → ");
+    highlightedPath=path;
+    drawGraph();
+  }else{
+    result.innerHTML="🔴 No available route to "+destination;
+  }
+}
+
+// ================= PIPELINES =================
+
+function renderPipelines(){
+  let table=document.getElementById("pipelineTable");
+  table.innerHTML="";
+
+  connections.forEach(([a,b])=>{
+    let key=edgeKey(a,b);
+    let status=blocked.has(key);
+
+    let tr=document.createElement("tr");
+
+    tr.innerHTML=`
+      <td>${a} ↔ ${b}</td>
+      <td><span class="status ${status?"blocked":""}">
+        ${status?"Blocked":"Active"}
+      </span></td>
+      <td><button class="action ${status?"":"danger"}"
+        onclick="togglePipe('${a}','${b}')">
+        ${status?"Restore":"Block"}
+      </button></td>`;
+
+    table.appendChild(tr);
+  });
+
+  document.getElementById("connectionCount").textContent=
+    connections.filter(([a,b])=>!isBlocked(a,b)).length;
+
+  drawGraph();
+}
+
+function togglePipe(a,b){
+  let key=edgeKey(a,b);
+
+  if(blocked.has(key)){
+    blocked.delete(key);
+    log("Pipeline restored: "+a+" ↔ "+b);
+  }else{
+    blocked.add(key);
+    log("Pipeline blocked: "+a+" ↔ "+b);
+  }
+
+  highlightedPath=[];
+  renderPipelines();
+  updateStatus();
+}
+
+// ================= QUEUE =================
+
+let queue=[];
+let nextID=1;
+let processed=0;
+let totalWater=0;
+
+function addRequest(){
+  let zone=document.getElementById("requestZone").value;
+  let amount=Number(document.getElementById("requestAmount").value);
+
+  if(!Number.isFinite(amount)||amount<=0||amount>1000){
+    alert("Enter a valid quantity between 1 and 1000 litres.");
+    return;
+  }
+
+  let request={
+    id:nextID++,
+    zone:zone,
+    amount:amount
+  };
+
+  queue.push(request);
+
+  document.getElementById("requestAmount").value="";
+  log("Request added: "+zone+" – "+amount+" L");
+  renderQueue();
+  updateDashboard();
+}
+
+function renderQueue(){
+  let table=document.getElementById("queueTable");
+  table.innerHTML="";
+
+  queue.forEach(r=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${r.id}</td>
+      <td>${r.zone}</td>
+      <td>${r.amount} L</td>
+      <td><span class="status pending">Pending</span></td>`;
+    table.appendChild(tr);
+  });
+
+  document.getElementById("pendingCount").textContent=queue.length;
+}
+
+function peekRequest(){
+  if(queue.length===0){
+    alert("The queue is empty.");
+    return;
+  }
+
+  alert("Next request: "+queue[0].zone+
+    " – "+queue[0].amount+" L");
+}
+
+// ================= TANKS =================
+
+let tankA=1000;
+let tankB=1000;
+const tankCapacity=1000;
+
+function updateTanks(){
+  tankA=Math.max(0,Math.min(tankCapacity,tankA));
+  tankB=Math.max(0,Math.min(tankCapacity,tankB));
+
+  document.getElementById("tankALabel").textContent=
+    tankA+" / "+tankCapacity+" L ("+tankA/tankCapacity*100+"%)";
+
+  document.getElementById("tankBLabel").textContent=
+    tankB+" / "+tankCapacity+" L ("+tankB/tankCapacity*100+"%)";
+
+  document.getElementById("tankAbar").style.width=
+    (tankA/tankCapacity*100)+"%";
+
+  document.getElementById("tankBbar").style.width=
+    (tankB/tankCapacity*100)+"%";
+}
+
+function refillTank(){
+  let which=document.getElementById("refillTank").value;
+  let amount=Number(document.getElementById("refillAmount").value);
+
+  if(!Number.isFinite(amount)||amount<=0){
+    alert("Enter a valid refill quantity.");
+    return;
+  }
+
+  if(which==="A"){
+    tankA=Math.min(tankCapacity,tankA+amount);
+  }else{
+    tankB=Math.min(tankCapacity,tankB+amount);
+  }
+
+  document.getElementById("refillAmount").value="";
+  updateTanks();
+  log("Tank "+which+" refilled.");
+}
+
+// ================= PROCESS QUEUE =================
+
+function processRequest(){
+  if(queue.length===0){
+    alert("No pending requests.");
+    return;
+  }
+
+  let request=queue[0];
+  let path=bfs("Source",request.zone);
+
+  if(!path){
+    alert("No available pipeline route to "+request.zone+
+      ". Restore a pipeline before processing.");
+    return;
+  }
+
+  // Tank selection based on the BFS route.
+  let tankUsed=path.includes("Tank A")?"A":"B";
+
+  let available=tankUsed==="A"?tankA:tankB;
+
+  if(request.amount>available){
+    alert("Not enough water in Tank "+tankUsed+
+      ". Refill the tank before processing.");
+    return;
+  }
+
+  // FIFO dequeue
+  queue.shift();
+
+  if(tankUsed==="A"){
+    tankA-=request.amount;
+  }else{
+    tankB-=request.amount;
+  }
+
+  processed++;
+  totalWater+=request.amount;
+
+  highlightedPath=path;
+
+  log("Processed Request #"+request.id+" – "+request.zone+
+    " – "+request.amount+" L using Tank "+tankUsed);
+
+  alert("Request processed successfully!\n"+
+    "Route: "+path.join(" → "));
+
+  renderQueue();
+  updateTanks();
+  updateDashboard();
+  updateReports();
+  drawGraph();
+}
+
+// ================= REPORTS =================
+
+let activities=[];
+
+function log(message){
+  let time=new Date().toLocaleTimeString();
+  activities.unshift(time+" – "+message);
+  updateReports();
+}
+
+function updateReports(){
+  let logDiv=document.getElementById("activityLog");
+  logDiv.innerHTML="";
+
+  activities.forEach(item=>{
+    let div=document.createElement("div");
+    div.className="log";
+    div.textContent=item;
+    logDiv.appendChild(div);
+  });
+
+  document.getElementById("reportCompleted").textContent=processed;
+  document.getElementById("reportWater").textContent=totalWater+" L";
+  document.getElementById("processedCount").textContent=processed;
+}
+
+// ================= DASHBOARD =================
+
+function updateDashboard(){
+  document.getElementById("pendingCount").textContent=queue.length;
+  document.getElementById("processedCount").textContent=processed;
+}
+
+function updateStatus(){
+  let status=document.getElementById("systemStatus");
+  let disconnected=Object.keys(nodes).filter(n=>n!=="Source"&&!bfs("Source",n));
+
+  if(disconnected.length){
+    status.innerHTML="⚠️ Disconnected zones: "+disconnected.join(", ");
+  }else{
+    status.innerHTML="🟢 Water distribution system operational";
+  }
+}
+
+// ================= NAVIGATION =================
+
+function showSection(id,button){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+}
+
+// ================= START =================
+
+drawGraph();
+renderPipelines();
+renderQueue();
+updateTanks();
+updateDashboard();
+updateReports();
+updateStatus();
+
+</script>
+</body>
+</html>
